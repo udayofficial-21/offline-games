@@ -1,0 +1,10 @@
+/out/
+*.jks
+*.keystore
+*.apk
+*.idsig
+*.zip
+/PlayVora*.html
+local.properties
+.env*
+node_modules/
