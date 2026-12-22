@@ -12,10 +12,20 @@ const setTimeout=f=>scheduled=f,clearTimeout=()=>scheduled=null
 eval(src+`
 assert.equal((app.html.match(/class="tile"/g)||[]).length,21)
 assert.doesNotMatch(app.html,/favorite|class="heart"/i)
-assert.equal((app.html.match(/onclick="home[(]/g)||[]).length,4)
+assert.equal((app.html.match(/onclick="home[(]/g)||[]).length,3)
 home(1);assert.equal((app.html.match(/class="tile"/g)||[]).length,5)
-home(2);assert.match(app.html,/Your stats/);assert.match(app.html,/Best score/)
-home(3);assert.match(app.html,/Level select/);assert.equal((app.html.match(/class="track panel"/g)||[]).length,3)
+home(2);assert.equal((app.html.match(/class="tile"/g)||[]).length,3)
+for(let n of [10,11,12]){
+ start(n)
+ for(let k=0;k<4;k++){assert.match($('status').textContent,new RegExp('Player '+(k+1)));press(n===12?0:k)}
+ assert.match($('status').textContent,/Player 1/)
+}
+home()
+assert.doesNotMatch(app.html,/id="count"|list.length|>Levels</)
+start(0,true,1);assert.equal(level,0)
+for(let i=0;i<5;i++){resetGame();askHint();assert.equal(data.hints[0],4-i)}
+assert.equal(JSON.parse(localStorage.playvora).hints[0],0)
+assert.equal(data.hints[1],5)
 home()
 start(0);$('run').onclick();for(let k=0;k<4;k++)scheduled()
 assert.equal(data.best[0],1);suspendGame();assert.equal(scheduled,null)
@@ -35,7 +45,7 @@ goBack();home(2);for(let t of ['light','dark','system']){
  theme(t);assert.equal(document.documentElement.dataset.theme,t==='dark'?'dark':'light')
  assert.equal(JSON.parse(localStorage.playvora).theme,t)
 }
-home(3);levels(5);start(5,true,2);assert.equal(id,-1)
+home(0);levels(5);start(5,true,2);assert.equal(id,-1)
 const unique=new Set()
 for(let l=1;l<=60;l++){
  start(5,true,l)
@@ -72,23 +82,6 @@ for(let l=1;l<=20;l++){
  }
  assert.equal(data.cleared[2],l)
 }
-for(let l=1;l<=20;l++){
- start(0,true,l);$('run').onclick();for(let k=0;k<4;k++)scheduled()
- assert.equal($('status').textContent,'Fruit 1 / '+(l+2))
- suspendGame()
- const rng=Math.random
- let fruits=[216,217,218,219,199,179,159,139,119,99,79,59,39,19,18,17,16,15,14,13,12]
- start(0,true,l);Math.random=()=>((fruits.shift()??1)+0.5)/400
- $('run').onclick()
- for(let step=2;step<=26&&data.cleared[0]<l;step++){
-  if(step===10)move(1)
-  if(step===20)move(0)
-  scheduled()
- }
- Math.random=rng
- assert.equal(data.cleared[0],l)
-}
-assert.equal(total(),100)
 home()
 assert.equal(games.length,21)
 assert.equal(new Set(games).size,21)
@@ -148,6 +141,14 @@ for(let i=0;i<25;i++){
  if(k>=0){press(k);break}
 }
 assert.notDeepEqual(values(),setup);$('rewind').onclick();assert.deepEqual(values(),setup)
+home()
+for(let n of range(21)){
+ start(n)
+ if(n===4||n===15){assert.equal(hintFor,null);continue}
+ if(n===14){scheduled();scheduled();scheduled()}
+ let msg=hintFor()
+ assert.ok(msg&&!msg.includes('undefined'),n+' '+msg)
+}
 console.log('21 game checks passed, including filtered lists, resets, next level, timers and local multiplayer')
 
 `)

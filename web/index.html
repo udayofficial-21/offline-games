@@ -140,7 +140,29 @@ progress::-webkit-progress-bar{background:var(--chip)}progress::-webkit-progress
  .game .cell{font-size:min(5vh,20px)}.game{padding-top:8px}
 }
 @media(max-width:355px){.game header b{font-size:17px}.tile strong{font-size:13px}.game .pad{gap:4px}.hero .actions{max-width:130px}.brand{font-size:17px}.tools{gap:3px}.switch{gap:0}}
-</style><main id="app"></main><script>
+#intro:not([hidden]){position:fixed;inset:0;z-index:50;display:grid;justify-items:center;align-content:center;color:white;background:radial-gradient(ellipse at 50% 42%,#6439cb,#251558 48%,#0e0e19 87%);animation:launch 5s forwards}
+#intro h1{margin:32px 0;font-size:42px;letter-spacing:-2px}
+#intro button{position:absolute;bottom:8%;background:#ffffff19;font-size:14px}
+.orbitLogo{width:108px;height:108px;position:relative;border-radius:50%;background:linear-gradient(140deg,#ffffff30,#ffffff06);padding:18px;box-shadow:0 0 50px #bb91ff77;animation:hovering 3s ease-in-out infinite}
+.orbitLogo:after,.orbitLogo:before{content:'';position:absolute;inset:-14px;border-radius:50%;border:1px solid #ffffff50;border-top:3px solid #cbff77;animation:spin 2s linear infinite}
+.orbitLogo:before{inset:-26px;border-top-color:#ffaf60;animation-direction:reverse;animation-duration:3s}
+.introBar{height:5px;width:160px;background:#ffffff26;border-radius:10px;overflow:hidden}
+.introBar:after{content:'';display:block;background:#c6ff68;height:100%;transform-origin:left;animation:fillbar 4.6s both}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes fillbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes launch{0%,92%{opacity:1}100%{opacity:0}}
+dialog{width:min(92%,420px);border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:20px;border-radius:26px;max-height:85dvh}
+dialog[open]{animation:arrive .2s}dialog::backdrop{background:#100c2c9c;backdrop-filter:blur(7px)}
+dialog>.row,details{padding:14px 0;border-bottom:1px solid var(--line)}
+dialog>.row:first-child{padding-top:0}summary{cursor:pointer;font-weight:700}
+.toggle{width:54px;height:31px;padding:4px;background:#78788d}
+.toggle:after{content:'';display:block;width:23px;height:23px;border-radius:50%;background:white;transition:transform .18s}
+.toggle[aria-checked=true]{background:#7646e6}.toggle[aria-checked=true]:after{transform:translateX(23px)}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:15px}.packs small{display:block}
+#tip:not(:empty){background:var(--chip);padding:10px;border-radius:15px;font-weight:600;margin-bottom:8px}
+#bulb{padding:9px;background:#ffdf79;color:#39250a;display:flex;align-items:center;gap:4px}
+.game header{gap:5px}.game header b{font-size:clamp(15px,4.3vw,20px)}.game header button{padding:10px}
+@media(max-width:360px){.game header button{padding:8px;font-size:13px}.game header b{font-size:14px}}
+@media(prefers-reduced-motion:reduce){#intro:not([hidden]){animation:none}}
+</style><div id="intro" hidden></div><dialog id="sheet"></dialog><main id="app"></main><script>
 const $=id=>document.getElementById(id),app=$('app')
 const paths={home:'M3 10L12 3 21 10V21H15V14H9V21H3Z',stats:'M4 20V12M12 20V4M20 20V9',sound:'M3 9H7L13 4V20L7 15H3ZM17 8Q21 12 17 16M20 5Q26 12 20 19',mute:'M3 9H7L13 4V20L7 15H3ZM17 9L23 15M23 9L17 15',back:'M20 12H4L12 4M4 12L12 20',play:'M5 3L21 12L5 21Z',people:'M2 21Q2 13 9 13T16 21M9 10A4 4 0 1 0 9 2A4 4 0 1 0 9 10M16 4Q23 7 16 11M18 14Q22 15 22 21'}
 function icon(k,fill='none'){return '<svg class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="'+fill+'"><path d="'+paths[k]+'"/></svg>'}
@@ -199,7 +221,7 @@ function beep(freq=560){
 }
 let page=0,id=-1,timer,move,pause,solo=true
 function clearGame(){clearTimeout(timer);move=pause=null}
-function sound(){data.sound=!data.sound;save();beep();home(page)}
+
 const additions=[
  ['Slide Nine','Puzzle','8',slideNine],['Light Switch','Puzzle','☀',lights],['Mine Trail','Puzzle','✹',mines],
  ['Color Tide','Puzzle','◒',flood],['Four Drop','Two player','●',()=>lineGame(7,6,4,true)],
@@ -210,7 +232,7 @@ const additions=[
 ]
 games.push(...additions.map(a=>a[0]))
 const genres=['Arcade','Strategy','Brain','Puzzle','Two player','Puzzle',...additions.map(a=>a[1])]
-const groups=['All','Puzzle','Brain','Arcade','Two player']
+const groups=['All','Puzzle','Brain','Arcade','2 Players','4 Players']
 const shared=[1,4,10,11,12]
 let category=0,searchText='',scrollTopHome=0
 function extraArt(i){
@@ -231,15 +253,15 @@ function extraArt(i){
  return '<svg viewBox="0 0 180 120" aria-hidden="true"><defs><linearGradient id="cover'+i+'" x2=".7" y2="1"><stop stop-color="hsl('+hue+',83%,68%)"/><stop offset="1" stop-color="hsl('+(hue+26)+',74%,37%)"/></linearGradient></defs><rect width="180" height="120" fill="url(#cover'+i+')"/><circle cx="90" cy="60" r="51" fill="#ffffff18" stroke="#ffffff30"/><circle cx="90" cy="60" r="65" fill="none" stroke="#ffffff30"/><path fill="#fff9" d="M21 26l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3ZM146 71l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z"/><g class="piece" style="filter:drop-shadow(0 5px 0 #20144444)"><g transform="rotate('+(i%2?8:-8)+' 90 60)">'+(tiles||'<rect x="52" y="22" width="76" height="76" rx="23" fill="#21154b88" stroke="#ffffff77" stroke-width="3"/><text x="90" y="79" fill="#ffec94" font-weight="900" text-anchor="middle" font-size="53">'+shape+'</text>')+'</g></g></svg>'
 }
 function cards(list){
- return list.map((n,j)=>`<div class="card" style="--delay:${Math.min(j,7)*35}ms"><button class="tile" onclick="${maxLevels[n]?'levels':'start'}(${n})">${artwork(n).replaceAll('id="','id="tile').replaceAll('url(#','url(#tile')}<strong>${games[n]}</strong><small>${maxLevels[n]?data.cleared[n]+' / '+maxLevels[n]+' levels':n===1?'CPU or 2 players':genres[n]}</small></button></div>`).join('')||'<p>No games found. Try another name or category.</p>'
+ return list.map((n,j)=>`<div class="card" style="--delay:${Math.min(j,7)*35}ms"><button class="tile" onclick="${maxLevels[n]?'levels':'start'}(${n})">${artwork(n).replaceAll('id="','id="tile').replaceAll('url(#','url(#tile')}<strong>${games[n]}</strong><small>${page===2||page===0&&category===5?'4 players':n===0?'Endless':maxLevels[n]?'Puzzle':n===1?'CPU or 2 players':genres[n]}</small></button></div>`).join('')||'<p>No games found. Try another name or category.</p>'
 }
 function filtered(){
- return games.map((_,i)=>i).filter(i=>(!category||(category===4?shared.includes(i):genres[i]===groups[category]))&&games[i].toLowerCase().includes(searchText.trim().toLowerCase()))
+ return games.map((_,i)=>i).filter(i=>(!category||(category===4?shared.includes(i):category===5?four.includes(i):genres[i]===groups[category]))&&games[i].toLowerCase().includes(searchText.trim().toLowerCase()))
 }
 function filterGames(k,q){
  category=k;searchText=q
  $('catalog').innerHTML=cards(filtered())
- $('count').textContent=filtered().length+' games'
+
  document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.filter)===k))
 }
 function resetGame(){start(id,solo,level)}
@@ -268,6 +290,7 @@ let finished=false
 function slideNine(){
  mini(3,'Move a tile beside the gap. Put 1 to 8 in order with the gap last.')
  let a=[1,2,3,4,5,6,7,8,0],steps=0
+ hintFor=()=>slideHint(a)
  function swap(i){let j=a.indexOf(0);[a[i],a[j]]=[0,a[i]]}
  do{for(let k=0;k<101;k++)swap(random(near(a.indexOf(0),3)))}while(a.join('')==='123456780')
  function draw(){paint(a.map(x=>x||''),i=>{
@@ -279,6 +302,7 @@ function slideNine(){
 function lights(){
  mini(4,'Tap a tile to switch it and its neighbors. Turn every light off.')
  let a=range(16).map(()=>false),steps=0
+ hintFor=()=>lightsHint(a)
  function flip(i){for(let j of [i,...near(i,4)])a[j]=!a[j]}
  shuffle(range(16)).slice(0,5).forEach(flip)
  if(!a.some(Boolean))flip(5)
@@ -289,6 +313,10 @@ function lights(){
 function mines(){
  mini(6,'Open all 30 safe squares. Numbers count neighboring mines. Switch to Flag to mark a square.','<button id="flag">Mode · Open</button>')
  let bombs,opened=new Set(),flags=new Set(),mark=false
+ hintFor=()=>{
+ let i=range(36).find(j=>!opened.has(j)&&!bombs?.has(j)&&!flags.has(j))
+ return i==null?null:'Use Open at '+cellName(i,6)+'.'
+ }
  $('flag').onclick=()=>{if(!finished){mark=!mark;$('flag').textContent=mark?'Mode · Flag':'Mode · Open'}}
  const count=i=>around(i,6).filter(j=>bombs.has(j)).length
  function reveal(i){if(flags.has(i)||opened.has(i)||bombs.has(i))return;opened.add(i);if(!count(i))around(i,6).forEach(reveal)}
@@ -306,6 +334,11 @@ function mines(){
 function flood(){
  mini(6,'Start at the top left. Change your region to a neighboring color and cover the board in 14 moves.')
  let a=range(36).map(()=>random(range(4))),left=14
+ hintFor=()=>{
+ let area=new Set([0]);for(let i of area)for(let j of near(i,6))if(a[j]===a[0])area.add(j)
+ let i=[...area].flatMap(k=>near(k,6)).find(j=>!area.has(j))
+ return i==null?null:'Expand with '+cellName(i,6)+'.'
+ }
  function draw(){
  let region=new Set([0]);for(let i of region)for(let j of near(i,6))if(a[j]===a[0])region.add(j)
  statusText(region.size+'/36 tiles · '+left+' moves left')
@@ -320,6 +353,7 @@ function flood(){
 function lineGame(w,h,target,drop){
  mini(w,(drop?'Tap a column to drop a disc. ':'Tap an empty spot. ')+'Take turns on one device. Connect '+target+' in any direction.')
  let a=range(w*h).map(()=>0),p=1
+ hintFor=()=>lineHint(a,w,h,target,p,drop)
  function tap(i){
  if(drop){i=i%w;while(i+w<a.length&&!a[i+w])i+=w}
  if(a[i])return
@@ -332,19 +366,20 @@ function lineGame(w,h,target,drop){
  count++
  }
  return count>=target})
- let last=p;p=3-p;draw()
+ let last=p;p=p%players()+1;draw()
  if(win)finish('Player '+last+' wins!');else if(a.every(Boolean))finish('Draw',false)
  }
- function draw(){statusText('Player '+p+(p===1?' · ●':' · ◆'));paint(a.map(x=>['','●','◆'][x]),tap,i=>a[i]?'tone'+(a[i]-1):'')}
+ function draw(){statusText('Player '+p+(' · '+symbols[p]));paint(a.map(x=>symbols[x]),tap,i=>a[i]?'tone'+(a[i]-1):'')}
  draw()
 }
 function crystals(){
- mini(3,'Two players take turns removing 1, 2 or 3 crystals. Take the last one to win.','<div id="pile"></div>')
- let left=17,p=1
+ mini(3,'Players take turns removing 1, 2 or 3 crystals. Take the last one to win.','<div id="pile"></div>')
+ let left=players()===4?29:17,p=1
+ hintFor=()=>'Take '+(left<=3?left:players()===2?left%4||1:2)+' this turn.'
  function draw(){
  $('pile').textContent='◆ '.repeat(left)
  statusText('Player '+p+' · '+left+' left')
- paint([1,2,3],i=>{let last=p;left-=i+1;p=3-p;draw();if(!left)finish('Player '+last+' wins!')},()=> 'gem',i=>i>=left)
+ paint([1,2,3],i=>{let last=p;left-=i+1;p=p%players()+1;draw();if(!left)finish('Player '+last+' wins!')},()=> 'gem',i=>i>=left)
  }
  draw()
 }
@@ -357,6 +392,7 @@ function mathSprint(){
  $('question').textContent=a+' '+op+' '+b+' = ?'
  statusText('Question '+(round+1)+'/10 · '+score+' correct')
  let choices=shuffle([result,result+1,result-2,result+3])
+ hintFor=()=>'Choose '+cellName(choices.indexOf(result),2)+'.'
  paint(choices,i=>{
  if(choices[i]===result){score++;beep(790)}else beep(170)
  if(++round===10)finish(score+'/10 correct',score>=8);else ask()
@@ -367,6 +403,7 @@ function mathSprint(){
 function echoTiles(){
  mini(2,'Watch the sequence, then repeat it. Complete 8 rounds.')
  let sequence=[],at=0,showing=true
+ hintFor=()=>showing?null:'Next tile is '+cellName(sequence[at],2)+'.'
  function draw(on=-1){paint(['●','◆','▲','✦'],i=>{
  if(showing)return
  if(i!==sequence[at])return finish('Missed · '+(sequence.length-1)+' rounds clear',false)
@@ -406,6 +443,7 @@ function catchStar(){
 function rush(){
  mini(4,'Tap 1 through 16 in order. Each mistake adds two seconds.')
  let order=shuffle(range(16)),next=0,t,penalty=0
+ hintFor=()=>'Find '+(next+1)+' at '+cellName(order.indexOf(next),4)+'.'
  function draw(){statusText('Find '+(next+1)+' · '+penalty+'s penalty')
  paint(order.map(x=>x<next?'✓':x+1),i=>{
  if(t===undefined)t=performance.now()
@@ -418,6 +456,9 @@ function rush(){
 function vault(){
  mini(3,'Find 3 different digits in 8 tries. Exact means right spot. Misplaced means correct digit in another spot.','<div id="history"></div>')
  let secret=shuffle(range(9)).slice(0,3),guess=[],tries=0
+ hintFor=()=>{
+ let n=guess.findIndex((x,i)=>x!==secret[i]);return n>=0?'Undo to position '+(n+1)+' and enter '+(secret[n]+1):'Next digit is '+(secret[guess.length]+1)
+ }
  $('board').insertAdjacentHTML('afterend','<button id="erase">Undo digit</button>')
  $('erase').onclick=()=>{if(!finished){guess.pop();draw()}}
  function draw(){
@@ -438,6 +479,9 @@ function vault(){
 function twist(){
  const words={ORBIT:'Path around a planet',MANGO:'Sweet tropical fruit',TIGER:'Striped big cat',RIVER:'Water flowing to the sea',CLOUD:'Floats in the sky',PIANO:'Instrument with keys',EARTH:'Our planet',BREAD:'Baked loaf',LIGHT:'Helps you see',TRAIN:'Travels on rails',PLANT:'Grows from a seed',CLOCK:'Shows the time',CHAIR:'A seat with a back',LEMON:'Sour yellow fruit',FLAME:'Visible part of fire'}
  let word=random(Object.keys(words)),a=Array.from(word),used=[]
+ hintFor=()=>{
+ let i=used.findIndex((j,k)=>a[j]!==word[k]);return i>=0?'Undo to letter '+(i+1)+' and use '+word[i]:'Next letter is '+word[used.length]
+ }
  while(a.join('')===word)shuffle(a)
  mini(5,words[word]+' · Tap letters in order.','<b id="answer"></b>')
  $('board').insertAdjacentHTML('afterend','<button id="undo">Undo letter</button>')
@@ -455,6 +499,10 @@ function sudoku(){
  mini(4,'Fill each row, column and outlined 2×2 box with 1–4. Tap an empty tile to cycle numbers.')
  let keys=shuffle([1,2,3,4]),a='1004041001404001'.split('').map(v=>+v?keys[v-1]:0)
  const fixed=a.map(Boolean)
+ hintFor=()=>{
+ let solution=Array.from('1234341221434321',x=>keys[x-1]),j=a.findIndex((v,i)=>v!==solution[i])
+ return j>=0?'One solution uses '+solution[j]+' at '+cellName(j,4)+'.':null
+ }
  let groups=[]
  for(let k=0;k<4;k++){
  groups.push(range(4).map(i=>4*k+i),range(4).map(i=>k+4*i),[0,1,4,5].map(i=>i+8*Math.floor(k/2)+2*(k%2)))
@@ -471,6 +519,10 @@ function sudoku(){
 function pegs(){
  mini(5,'Tap a peg, then jump over one peg into an empty hole. Remove all but one. Undo is available.')
  let a=range(25).map(()=>false),from=-1,history=[]
+ hintFor=()=>{
+ let option=jumps(false).find(v=>v[0]===from)||jumps(false)[0]
+ return option?'Jump from '+cellName(option[0],5)+' to '+cellName(option[2],5)+'.':'Undo the last jump.'
+ }
  // Build backwards from one peg so a solution always exists.
  function jumps(reverse){
  let out=[]
@@ -504,7 +556,120 @@ function pegs(){
  draw()
 }
 
-const maxLevels={0:20,2:20,5:60}
+let hintFor=null,previousTip='',musicTimer,melodyStep=0
+data.hints??=games.map(()=>5)
+data.music??=false
+data.vibration??=true
+const packs=[10,25,49,99,199,299,499]
+const four=[10,11,12]
+const players=()=>page===2||page===0&&category===5?4:2
+const symbols=['','●','◆','▲','✦']
+paths.gear='M10 2h4l.7 3 2 .9 2.7-1.1 2 3.5-2.2 2v3.4l2.2 2-2 3.5-2.7-1.1-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.1-2-3.5 2.2-2v-3.4l-2.2-2 2-3.5 2.7 1.1 2-.9zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6'
+paths.idea='M9 17C9 14 5 13 5 9a7 7 0 1 1 14 0c0 4-4 5-4 8zM10 21h4'
+paths.team='M2 10a4 4 0 0 1 8 0M14 10a4 4 0 0 1 8 0M2 22a4 4 0 0 1 8 0M14 22a4 4 0 0 1 8 0M6 3h.1M18 3h.1M6 15h.1M18 15h.1'
+function settings(){
+ const fields=[['sound','Sound effects'],['music','Game music'],['vibration','Vibration']]
+ panel('Settings','<div class="row"><strong>Theme</strong><div class="switch">'+['light','dark','system'].map(t=>`<button aria-label="${t}" data-mode="${t}" aria-pressed="${data.theme===t}" onclick="theme('${t}')">${icon(t)}</button>`).join('')+'</div></div>'+fields.map(([key,label])=>`<div class="row setting"><strong>${label}</strong><button class="toggle" role="switch" aria-checked="${data[key]}" onclick="togglePref('${key}',this)" aria-label="${label}"></button></div>`).join('')+'<p>Vibration depends on your device and browser.</p><details><summary>Game stats</summary>'+games.map((g,i)=>`<p class="row">${g}<span>${data.plays[i]} starts · ${['Best score','CPU wins','Best turns','Best score','Duels','Mazes'][i]||(shared.includes(i)?'Rounds':'Wins')} ${i===5?data.cleared[5]:data.best[i]}</span></p>`).join('')+'</details>')
+}
+function panel(title,body){
+ const d=$('sheet')
+ d.innerHTML='<div class="row"><b>'+title+'</b><button class="circle" aria-label="Close" onclick="closeSheet()">✕</button></div>'+body
+ if(!d.open)d.showModal()
+}
+function closeSheet(){$('sheet').close()}
+function buzz(){if(data.vibration&&typeof navigator!=='undefined')navigator.vibrate?.(22)}
+function togglePref(key,b){
+ data[key]=!data[key];save();b.setAttribute('aria-checked',data[key])
+ if(key==='music')music()
+ if(key==='sound')beep()
+ if(key==='vibration')buzz()
+}
+function music(){
+ clearTimeout(musicTimer)
+ if(!data.music||document.hidden)return
+ try{
+ audio??=new AudioContext();audio.resume()
+ let f=[262,392,494,392,330,440,523,440,220,330,392,330,196,294,392,294][melodyStep++%16]
+ let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+ o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.038,t+.055);g.gain.exponentialRampToValueAtTime(.0001,t+.55)
+ o.connect(g).connect(audio.destination);o.start();o.stop(t+.57)
+ musicTimer=setTimeout(music,390)
+ }catch{}
+}
+document.addEventListener('pointerdown',()=>{if(data.music&&!musicTimer)music()},{once:true})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(musicTimer);audio?.suspend?.()}else {audio?.resume?.();music()}})
+function splash(){
+ const el=$('intro')
+ el.innerHTML='<div class="orbitLogo"><svg viewBox="0 0 96 96"><path fill="white" d="M4 18H23L49 72 72 18H92L57 90H38Z"/><path fill="#c6ff68" d="M39 3L61 17 39 31Z"/></svg></div><h1>PlayVora</h1><div class="introBar"></div><button onclick="skipIntro()">Skip ›</button>'
+ el.hidden=false;app.inert=true
+ setTimeout(skipIntro,5000)
+}
+function skipIntro(){$('intro').hidden=true;app.inert=false}
+function askHint(){
+ if(finished||!hintFor)return
+ if(!data.hints[id]){
+ suspendGame()
+ panel('More hints','<p>Your five free hints for '+games[id]+' are used. You can keep playing for free.</p><button disabled>Watch an ad · +1 hint</button><div class="packs">'+packs.map(n=>'<button disabled>₹'+n+'<small>'+n+' hints</small></button>').join('')+'</div><p>Preview only. Ads and payments are unavailable.</p>')
+ return
+ }
+ let msg=hintFor()
+ if(!msg){$('tip').textContent='No hint needed right now.';return}
+ if(previousTip!==msg){data.hints[id]--;save();previousTip=msg;buzz();$('left').textContent=data.hints[id]}
+ $('tip').textContent=msg
+}
+function cellName(i,w){return 'row '+(Math.floor(i/w)+1)+', column '+(i%w+1)}
+function mazeHint(pos,links,stars,end,size){
+ let queue=[pos],parent=new Map([[pos,-1]])
+ for(let v of queue){
+ if(stars.size?stars.has(v):v===end){
+ while(parent.get(v)!==pos)v=parent.get(v)
+ return 'Move '+['left ←','up ↑','down ↓','right →'][[-1,-size,size,1].indexOf(v-pos)]+' toward the '+(stars.size?'star':'portal')+'.'
+ }
+ for(let w of links[v])if(!parent.has(w)){parent.set(w,v);queue.push(w)}
+ }
+}
+function lineHint(a,w,h,goal,p,drop){
+ let choices=range(a.length).filter(i=>!a[i]&&(!drop||i+w>=a.length||a[i+w]))
+ function score(i,player){
+ return Math.max(...[[1,0],[0,1],[1,1],[1,-1]].map(([dx,dy])=>{
+ let k=1
+ for(let s of [-1,1])for(let j=1;j<goal;j++){
+ let x=i%w+s*j*dx,y=Math.floor(i/w)+s*j*dy
+ if(x<0||x>=w||a[y*w+x]!==player)break
+ k++
+ }
+ return k
+ }))
+ }
+ let ranked=choices.map(i=>{let mine=score(i,p),other=Math.max(...range(4).map(j=>j+1===p?0:score(i,j+1)))
+ return [mine>=goal?100:other>=goal?90:mine*3+other-Math.abs(i%w-(w-1)/2),i]})
+ if(!ranked.length)return
+ let [s,i]=ranked.sort((a,b)=>b[0]-a[0])[0]
+ return (s===100?'Win at ':s===90?'Block at ':'Try ')+(drop?'column '+(i%w+1):cellName(i,w))+'.'
+}
+function slideHint(a){
+ let q=[[a,null]],seen=new Set([a.join('')])
+ for(let [v,first] of q){
+ let gap=v.indexOf(0)
+ for(let i of near(gap,3)){
+ let b=v.slice();b[gap]=b[i];b[i]=0
+ let k=b.join('')
+ if(k==='123456780')return 'Slide '+(first||v[i])+' into the gap.'
+ if(!seen.has(k)){seen.add(k);q.push([b,first||v[i]])}
+ }
+ }
+}
+function lightsHint(a){
+ let bits=a.reduce((v,on,i)=>v|(Number(on)<<i),0)
+ let masks=range(16).map(i=>[i,...near(i,4)].reduce((m,j)=>m|(1<<j),0))
+ for(let subset=1;subset<65536;subset++){
+ let v=bits
+ for(let j=0;j<16;j++)if(subset&(1<<j))v^=masks[j]
+ if(!v)return 'Switch '+cellName(Math.log2(subset&-subset),4)+'.'
+ }
+}
+
+const maxLevels={2:20,5:60}
 data.theme??='system'
 data.cleared??={0:0,2:0,5:0}
 for(let i=0;i<games.length;i++){data.best[i]??=0;data.plays[i]??=0}
@@ -525,23 +690,19 @@ theme(data.theme)
 if(scheme.addEventListener)scheme.addEventListener('change',()=>theme(data.theme));else scheme.addListener(()=>theme(data.theme))
 let level=0,picker=-1
 function nextLevel(n){return Math.min(maxLevels[n],data.cleared[n]+1)}
-function total(){return data.cleared[0]+data.cleared[2]+data.cleared[5]}
-function track(n){return `<button class="track panel" onclick="levels(${n})"><div class="row"><strong>${games[n]}</strong><span class="accent">${data.cleared[n]} / ${maxLevels[n]}</span></div><small>${['Eat fruit and dodge walls','','Match pairs within the turn limit','','','Collect stars and reach the portal'][n]}</small><progress max="${maxLevels[n]}" value="${data.cleared[n]}"></progress></button>`}
 function home(p=0){
  if(p===0&&page===0&&id<0&&picker<0){category=0;searchText='';scrollTopHome=0}
  clearGame();page=p;id=-1;level=0;picker=-1
- const labels=['Home','Two player','Stats','Levels']
- const list=p===1?shared:p===0?filtered():range(games.length)
+ const labels=['Home','2 Players','4 Players']
+ const list=p===1?shared:p===2?four:filtered()
  app.className=''
  app.innerHTML=`<header><b class="brand"><svg width="34" height="34" viewBox="0 0 96 96"><path fill="currentColor" d="M4 18H23L49 72 72 18H92L57 90H38Z"/><path fill="#f6983c" d="M39 3L61 17 39 31Z"/></svg>PlayVora</b>
- <div class="tools"><div class="switch" role="group" aria-label="Theme">${['light','dark','system'].map(t=>`<button data-mode="${t}" title="${t} theme" aria-label="${t} theme" aria-pressed="${data.theme===t}" onclick="theme('${t}')">${icon(t)}</button>`).join('')}</div>
- <button class="circle" aria-label="Toggle sound" aria-pressed="${data.sound}" onclick="sound()">${icon(data.sound?'sound':'mute')}</button></div></header>
+ <button class="circle" aria-label="Settings" onclick="settings()">${icon('gear')}</button></header>
  ${!persist?'<p>Storage unavailable. Progress will only last this session.</p>':''}
- ${p===0?`<section class="hero">${heroArt}<span class="tag">SPACE ADVENTURE</span><h1>Orbit <br>Quest</h1><p>Level ${nextLevel(5)} of 60</p><div class="actions"><button class="primary" onclick="start(5)">${icon('play','currentColor')}${data.cleared[5]?'Continue':'Play now'}</button><button class="circle" aria-label="Choose Orbit Quest level" onclick="levels(5)">${icon('levels')}</button></div></section>`:''}
- <div class="row"><h2>${['All games','Share one phone','Your stats','Level select'][p]}</h2><small>${p===0?'<span id="count">${list.length} games</span> · Offline':p>=2?total()+' / 100 cleared':list.length+' games'}</small></div>
- ${p===3?[5,0,2].map(track).join(''):p===2?list.map(n=>`<div class="panel row"><strong>${games[n]}</strong><small>${data.plays[n]} starts · ${(['Best score ','Wins vs CPU ','Best turns ','Best score ','Duels ','Levels '][n]||(shared.includes(n)?'Rounds ':'Wins '))}${n===5?data.cleared[5]:data.best[n]||'–'}</small></div>`).join(''):
- `${p===0?`<section class="catalogBar"><input id="findGame" type="search" placeholder="Search 21 games" aria-label="Search games" oninput="filterGames(category,this.value)"><div class="filters">${groups.map((g,i)=>`<button data-filter="${i}" aria-pressed="${category===i}" onclick="filterGames(${i},searchText)">${g}</button>`).join('')}</div></section>`:''}<div class="grid" id="catalog">${cards(list)}</div>`}
- <nav>${labels.map((l,n)=>`<button class="${p===n?'active':''}" onclick="home(${n})">${icon(['home','people','stats','levels'][n])}${l}</button>`).join('')}</nav>`
+ ${p===0?`<section class="hero">${heroArt}<span class="tag">SPACE ADVENTURE</span><h1>Orbit <br>Quest</h1><p>Collect stars. Find the portal.</p><div class="actions"><button class="primary" onclick="start(5)">${icon('play','currentColor')}${data.cleared[5]?'Continue':'Play now'}</button><button class="circle" aria-label="Choose Orbit Quest level" onclick="levels(5)">${icon('levels')}</button></div></section>`:''}
+ <div class="row"><h2>${['All games','2 Players','4 Players'][p]}</h2><small>${p?'Share one phone':'Offline'}</small></div>
+ ${`${p===0?`<section class="catalogBar"><input id="findGame" type="search" placeholder="Search games" aria-label="Search games" oninput="filterGames(category,this.value)"><div class="filters">${groups.map((g,i)=>`<button data-filter="${i}" aria-pressed="${category===i}" onclick="filterGames(${i},searchText)">${g}</button>`).join('')}</div></section>`:''}<div class="grid" id="catalog">${cards(list)}</div>`}
+ <nav>${labels.map((l,n)=>`<button class="${p===n?'active':''}" onclick="home(${n})">${icon(['home','people','team'][n])}${l}</button>`).join('')}</nav>`
  if(p===0)$('findGame').value=searchText
  window.scrollTo(0,p===0?scrollTopHome:0)
 }
@@ -556,6 +717,8 @@ function levels(n){
  window.scrollTo(0,0)
 }
 function goBack(){
+ if($('intro').hidden===false){skipIntro();return true}
+ if($('sheet').open){closeSheet();return true}
  if(id>=0&&picker>=0)levels(picker)
  else if(id>=0||picker>=0)home(page)
  else if(page)home(0)
@@ -570,14 +733,16 @@ function complete(){
 function suspendGame(){pause?.()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendGame()})
 window.onblur=suspendGame
+document.addEventListener('click',e=>{if(e.target.closest?.('button')){buzz();if(id>=0&&!e.target.closest('#bulb'))$('tip').textContent=''}},true)
 const statusText=s=>$('status').textContent=s
 function start(n,cpu=page!==1,l=n===5?nextLevel(5):0){
+ if(n===0)l=0
  if(l&&(!maxLevels[n]||l>nextLevel(n)))return
  if(page===0&&id<0&&picker<0)scrollTopHome=window.scrollY||0
- level=l;finished=false
+ level=l;finished=false;previousTip="";hintFor=null
  clearGame();id=n;solo=cpu;data.plays[n]++;save();beep()
  app.className='game'
- app.innerHTML=`<header><button aria-label="Back" onclick="goBack()">${icon('back')}</button><b>${games[n]}${level?`<br><small>Level ${level}</small>`:""}</b><button onclick="resetGame()">Reset</button></header><div id="stage"></div>`
+ app.innerHTML=`<header><button aria-label="Back" onclick="goBack()">${icon('back')}</button><b>${games[n]}${level?`<br><small>Level ${level}</small>`:""}</b>${[0,1,2,3,5,6,7,8,9,10,11,12,13,14,16,17,18,19,20].includes(n)?`<button id="bulb" aria-label="Get a hint" onclick="askHint()">${icon('idea')}<span id="left">${data.hints[n]}</span></button>`:''}<button onclick="resetGame()">Reset</button></header><div id="tip" role="status"></div><div id="stage"></div>`
  ;[snakeGame,tic,memory,merge,duel,orbit,...additions.map(item=>item[3])][n]()
  window.scrollTo(0,0)
 }
@@ -589,21 +754,23 @@ function controls(el){
  let x,y,active
  el.onpointercancel=()=>{active=undefined}
  el.onpointerdown=e=>{if(active!==undefined)return;active=e.pointerId;x=e.clientX;y=e.clientY;el.setPointerCapture(e.pointerId)}
- el.onpointerup=e=>{if(active!==e.pointerId)return;active=undefined;let a=e.clientX-x,b=e.clientY-y;if(Math.max(Math.abs(a),Math.abs(b))>12)move?.(Math.abs(a)>Math.abs(b)?a<0?0:3:b<0?1:2)}
+ el.onpointerup=e=>{if(active!==e.pointerId)return;active=undefined;$('tip').textContent='';let a=e.clientX-x,b=e.clientY-y;if(Math.max(Math.abs(a),Math.abs(b))>12)move?.(Math.abs(a)>Math.abs(b)?a<0?0:3:b<0?1:2)}
 }
-document.onkeydown=e=>{let d=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.key)
- if(d>=0&&move){e.preventDefault();move(d)}
- if(e.key==='Escape')goBack()}
+document.onkeydown=e=>{if($('sheet').open||!$('intro').hidden)return;let d=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.key)
+ if(d>=0&&move){e.preventDefault();$('tip').textContent='';move(d)}
+ if(e.key==='Escape'){e.preventDefault();goBack()}}
 const random=a=>a[Math.floor(Math.random()*a.length)]
 function record(x){data.best[id]=Math.max(data.best[id],x);save()}
 function snakeGame(){
- $('stage').innerHTML='<div id="status" role="status"></div><canvas width="400" height="400" id="field"></canvas><button id="run" class="primary">Start</button><p>Swipe or use arrows. Eat the fruit and avoid walls and edges.</p>'
+ $('stage').innerHTML='<div id="status" role="status"></div><canvas width="400" height="400" id="field"></canvas><button id="run" class="primary">Start</button><p>Swipe or use arrows. Eat the fruit and avoid your tail and the edges.</p>'
  let field=$('field'),c=field.getContext('2d'),body=[210,209,208],fruit=215,d=3,next=d,running=false,over=false
  controls(field)
- const goal=level?level+2:Infinity,blocks=new Set()
- for(let j=0;j<Math.floor(level/3);j++){
-  const origin=[84,312,112,224,47,287][j]
-  for(let k=0;k<3;k++)blocks.add(origin+k*(j%2?20:1))
+ const blocks=new Set()
+ hintFor=()=>{
+ pause?.()
+ let h=body[0],dist=v=>Math.abs(v%20-fruit%20)+Math.abs(Math.floor(v/20)-Math.floor(fruit/20))
+ let best=[0,1,2,3].map(i=>[i,h+[-1,-20,20,1][i]]).filter(([i,v])=>i+d!==3&&v>=0&&v<400&&Math.abs(v%20-h%20)<2&&!body.includes(v)).sort((a,b)=>dist(a[1])-dist(b[1]))[0]
+ return best?'Steer '+['left','up','down','right'][best[0]]+' toward the fruit.':null
  }
  function draw(){
  const dark=document.documentElement.dataset.theme==='dark'
@@ -619,14 +786,14 @@ function snakeGame(){
  })
  let fx=fruit%20*20+10,fy=Math.floor(fruit/20)*20+10
  dot(fx,fy,9,'#ff456c');dot(fx-3,fy-3,2,'#fff');dot(fx+3,fy-8,3,'#3ac582')
- statusText(level?'Fruit '+(body.length-3)+' / '+goal:'Score '+(body.length-3)+'  ·  Best '+data.best[0])
+ statusText('Score '+(body.length-3)+'  ·  Best '+data.best[0])
  }
- function end(s){over=true;running=false;statusText(s+' · Score '+(body.length-3));$('run').textContent='Play again';beep(160)}
+ function end(s){finished=true;over=true;running=false;statusText(s+' · Score '+(body.length-3));$('run').textContent='Play again';beep(160)}
  function tick(){
- d=next;let h=body[0],v=h+[-1,-20,20,1][d],eat=v===fruit
+ $('tip').textContent='';d=next;let h=body[0],v=h+[-1,-20,20,1][d],eat=v===fruit
  if(blocks.has(v)||v<0||v>=400||Math.abs(h%20-v%20)>1||body.slice(0,eat?body.length:-1).includes(v))return end('Game over')
  body.unshift(v)
- if(eat){record(body.length-3);beep(850);if(body.length-3===goal)return complete();if(body.length===400)return end('You win')
+ if(eat){record(body.length-3);beep(850);if(body.length===400)return end('You win')
  do{fruit=Math.floor(Math.random()*400)}while(body.includes(fruit)||blocks.has(fruit))}else body.pop()
  draw();timer=setTimeout(tick,Math.max(90,220-body.length*3-level*3))
  }
@@ -638,6 +805,7 @@ function snakeGame(){
 function tic(){
  board(3,'Make a line of three.',`<button class="${solo?'primary':''}" onclick="start(1,true)">vs CPU</button> <button class="${solo?'':'primary'}" onclick="start(1,false)">2 players</button>`)
  let a=Array(9).fill(''),turn='X',done=false
+ hintFor=()=>done||solo&&turn==='O'?null:lineHint(a.map(x=>x==='X'?1:x==='O'?2:0),3,3,3,turn==='X'?1:2,false)
  const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
  const wins=t=>lines.some(l=>l.every(i=>a[i]===t))
  function cpu(){
@@ -665,6 +833,11 @@ function memory(){
  const limit=level?pairs*3-(level-1)%5:Infinity
  board(pairs===10?5:4,'Find all '+pairs+' pairs'+(level?' in '+limit+' turns.':' in as few turns as possible.'))
  let a=Array.from('★◆●▲♥☀♫✿☂☯'.slice(0,pairs).repeat(2)),open=[],won=new Set(),turns=0,last=-1,done=false
+ hintFor=()=>{
+ if(done||open.length===2)return
+ let j=open[0]??a.findIndex((_,i)=>!won.has(i)),k=a.findIndex((v,i)=>i!==j&&v===a[j])
+ return 'Match '+cellName(j,pairs===10?5:4)+' with '+cellName(k,pairs===10?5:4)+'.'
+ }
  for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
  function draw(){
  statusText((won.size===a.length?'Complete! · ':'')+'Turns '+turns+(level?' / '+limit:'')+' · Pairs '+won.size/2+'/'+pairs)
@@ -705,6 +878,7 @@ function makeMaze(l){
 function orbit(){
  const {size,links,stars,end}=makeMaze(level),target=stars.size
  let pos=0,steps=0,trail=new Set([0])
+ hintFor=()=>mazeHint(pos,links,stars,end,size)
  const x=i=>i%size*40+20,y=i=>Math.floor(i/size)*40+20
  const paths=links.map((neighbors,i)=>neighbors.filter(j=>j>i).map(j=>'M'+x(i)+' '+y(i)+'L'+x(j)+' '+y(j)).join('')).join('')
  $('stage').innerHTML=`<div id="status" role="status"></div><svg id="maze" viewBox="-5 -5 ${size*40+10} ${size*40+10}">
@@ -746,6 +920,10 @@ function slide(a,d){
 function merge(){
  board(4,'Swipe or press arrows to combine equal numbers. Reset starts a new board.')
  let a=data.tiles||Array(16).fill(0),score=data.points||0
+ hintFor=()=>{
+ let i=range(4).filter(d=>slide(a,d).changed).sort((x,y)=>slide(a,y).points-slide(a,x).points)[0]
+ return i===undefined?null:'Swipe '+['left','up','down','right'][i]+'.'
+ }
  function add(){a[random(a.flatMap((v,i)=>v?[]:[i]))]=Math.random()<.9?2:4}
  function draw(){
  data.tiles=a;data.points=score;record(score)
@@ -775,6 +953,7 @@ function duel(){
  statusText('Ready?')
 }
 home()
+if(typeof window.requestAnimationFrame==='function')splash()
 </script></html>
 
 
