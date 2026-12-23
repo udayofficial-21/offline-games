@@ -2,8 +2,8 @@ const fs=require('fs'),assert=require('node:assert/strict')
 const src=fs.readFileSync(__dirname+'/web/index.html','utf8').split('<script>')[1].split('</script>')[0]
 const elements={},pads=[{style:{}},{style:{}}],localStorage={}
 let scheduled
-function stub(){return {style:{},
- set innerHTML(v){this.html=v;this.children=Array.from(v.matchAll(/class="cell/g),()=>({}))},
+function stub(){return {style:{},showModal(){this.open=true},close(){this.open=false},
+ set innerHTML(v){this.html=v;this.children=Array.from(v.matchAll(/class="cell/g),()=>({setAttribute(){}}))},
  querySelectorAll:()=>pads,querySelector:()=>({}),insertAdjacentHTML(){},
  getContext:()=>({fillRect(){},beginPath(){},arc(){},fill(){}})
 }}
@@ -31,7 +31,14 @@ start(0);$('run').onclick();for(let k=0;k<4;k++)scheduled()
 assert.equal(data.best[0],1);suspendGame();assert.equal(scheduled,null)
 start(1,false);for(const i of [0,3,1,4,2])$('board').children[i].onclick()
 assert.equal($('status').textContent,'X wins!')
-start(1,true);$('board').children[0].onclick();scheduled();assert.match($('board').html,/>O</)
+scheduled();assert.ok($('sheet').open);assert.match($('sheet').html,/Restart/)
+start(1,false);for(let i of [0,4,8,1,7,6,2,5,3])press(i)
+assert.equal(scores[0][2],1);assert.ok(!$('sheet').open);assert.ok($('board').children.every(c=>!c.innerHTML))
+start(1,true);let rng=Math.random;Math.random=()=>0
+for(let i of [0,8,7,2]){press(i);scheduled()}
+press(3);Math.random=rng
+assert.equal(scores[1][2],1);assert.ok(!$('sheet').open);assert.ok($('board').children.every(c=>!c.innerHTML))
+start(1,true);press(0);scheduled();assert.match($('board').children[4].innerHTML,/>O</)
 start(2);$('board').children[0].onclick();$('board').children[1].onclick();assert.match($('status').textContent,/Turns 1/)
 start(3);assert.equal(data.tiles.filter(Boolean).length,2)
 let row=[2,2,2,2,...Array(12).fill(0)]
@@ -39,13 +46,13 @@ assert.deepEqual(slide(row,0).b.slice(0,4),[4,4,0,0])
 assert.deepEqual(slide(row,3).b.slice(0,4),[0,0,4,4])
 assert.deepEqual(slide(row,2).b.slice(-4),[2,2,2,2])
 move(1);assert.deepEqual(JSON.parse(localStorage.playvora).tiles,data.tiles)
-start(4);$('ready').onclick();pads[0].onpointerdown();assert.match($('status').textContent,/Player 2 wins/)
+start(4);$('ready').onclick();pads[0].onpointerdown();assert.match($('status').textContent,/Player 2 wins/);resetGame()
 $('ready').onclick();scheduled();pads[0].onpointerdown();assert.match($('status').textContent,/Player 1 wins/)
 goBack();home(2);for(let t of ['light','dark','system']){
  theme(t);assert.equal(document.documentElement.dataset.theme,t==='dark'?'dark':'light')
  assert.equal(JSON.parse(localStorage.playvora).theme,t)
 }
-home(0);levels(5);start(5,true,2);assert.equal(id,-1)
+home(0);start(5,true,2);assert.equal(id,-1)
 const unique=new Set()
 for(let l=1;l<=60;l++){
  start(5,true,l)
@@ -91,16 +98,13 @@ filterGames(0,'')
 function press(i){$('board').children[i].onclick()}
 function values(){return Array.from($('board').html.matchAll(/>([^<>]*)<[/]button>/g),m=>m[1])}
 function buttons(){return Array.from(app.html.matchAll(/onclick="([^"]+)"/g),m=>m[1])}
-function dispatch(handler){new Function('resetGame','advanceGame','showLevels','with(this){'+handler+'}').call({id:''},resetGame,advanceGame,showLevels)}
-start(2,true,1)
-dispatch(buttons().find(x=>x.includes('resetGame')))
-assert.equal(id,2);assert.equal(level,1)
-complete()
-dispatch($('stage').html.match(/onclick="([^"]+)">Next level/)[1])
-assert.equal(level,2)
-complete()
-dispatch($('stage').html.match(/onclick="([^"]+)">All levels/)[1]);assert.equal(picker,2)
-home()
+start(2);assert.equal(level,21);assert.equal($('board').children.length,20)
+complete();assert.ok($('sheet').open);scheduled();assert.equal(level,22)
+start(5);assert.equal(level,61);complete();scheduled();assert.equal(level,62)
+for(let n of [75,201,10000,9999999]){let m=makeMaze(n);assert.ok(m.size<=11&&m.stars.size<=6)}
+start(0);$('run').onclick();for(let k=0;k<9;k++)scheduled()
+assert.ok($('sheet').open);assert.match($('sheet').html,/Watch ad to continue/);exitRound()
+assert.equal(id,-1);assert.equal(page,0);assert.ok(!$('sheet').open)
 for(let i=6;i<21;i++){
  start(i);assert.ok($('board').children.length>0);resetGame();assert.equal(id,i);goBack();assert.equal(scheduled,null)
 }
